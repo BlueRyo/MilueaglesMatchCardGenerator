@@ -1,0 +1,246 @@
+import { Canvas, FabricImage, Textbox } from 'fabric';
+import templateUrl from '../Assets/template.jpg';
+import './style.css';
+
+const ART_WIDTH = 960;
+const ART_HEIGHT = 540;
+const OUTPUT_SCALE = 2;
+const TEAM = '美樂鷹';
+const FONT = 'Microsoft JhengHei';
+
+const $ = (id) => document.getElementById(id);
+const opponentInput = $('opponent');
+const dateInput = $('game-date');
+const hourInput = $('game-hour');
+const minuteInput = $('game-minute');
+const statusMessage = $('status-message');
+const downloadButton = $('download');
+const previewStage = document.querySelector('.preview-stage');
+
+const styles = {
+  match: { color: '#d5cd7c', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 15, fontSize: 116, width: 1240 },
+  date: { color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
+};
+
+let activeStyle = 'match';
+let canvas;
+let textObjects;
+let ready = false;
+
+function matchupText() {
+  const opponent = opponentInput.value.trim() || '對手隊名';
+  const first = document.querySelector('input[name="batting"]:checked').value === 'first';
+  return first ? `${TEAM} vs ${opponent}` : `${opponent} vs ${TEAM}`;
+}
+
+function dateText() {
+  const date = dateInput.value;
+  const hour = hourInput.value;
+  const minute = minuteInput.value;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && /^(?:[01]\d|2[0-3])$/.test(hour) && /^(?:[0-5][05])$/.test(minute)
+    ? `${date} ${hour}:${minute}`
+    : 'YYYY-MM-DD HH:MM';
+}
+
+function setStatus(message, error = false) {
+  statusMessage.textContent = message;
+  document.querySelector('.canvas-status').classList.toggle('error', error);
+}
+
+function applyStyle(key) {
+  if (!ready) return;
+  const style = styles[key];
+  const object = textObjects[key];
+  object.set({
+    fill: style.color,
+    fontWeight: style.bold ? 'bold' : 'normal',
+    fontStyle: style.italic ? 'italic' : 'normal',
+    stroke: style.outline ? style.outlineColor : null,
+    strokeWidth: style.outline ? style.outlineWidth / OUTPUT_SCALE : 0,
+    fontSize: style.fontSize / OUTPUT_SCALE,
+    width: style.width / OUTPUT_SCALE,
+  });
+  constrainObject(object);
+  canvas.requestRenderAll();
+}
+
+function updateContent() {
+  $('match-summary').textContent = matchupText();
+  if (!ready) return;
+  textObjects.match.set('text', matchupText());
+  textObjects.date.set('text', dateText());
+  constrainObject(textObjects.match);
+  constrainObject(textObjects.date);
+  canvas.requestRenderAll();
+}
+
+function showStyleControls(key) {
+  activeStyle = key;
+  const style = styles[key];
+  for (const tab of document.querySelectorAll('.style-tab')) {
+    const selected = tab.dataset.target === key;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  $('style-controls').setAttribute('aria-labelledby', `tab-${key}`);
+  $('text-color').value = style.color;
+  $('bold').checked = style.bold;
+  $('italic').checked = style.italic;
+  $('outline').checked = style.outline;
+  $('outline-color').value = style.outlineColor;
+  $('outline-color').disabled = !style.outline;
+  $('outline-width').value = style.outlineWidth;
+  $('outline-width').disabled = !style.outline;
+  $('font-size').value = style.fontSize;
+  $('box-width').value = style.width;
+  if (ready) {
+    canvas.setActiveObject(textObjects[key]);
+    canvas.requestRenderAll();
+  }
+}
+
+function constrainObject(object) {
+  const width = object.getScaledWidth();
+  const height = object.getScaledHeight();
+  object.set({
+    left: Math.max(0, Math.min(object.left, ART_WIDTH - width)),
+    top: Math.max(0, Math.min(object.top, ART_HEIGHT - height)),
+  });
+  object.setCoords();
+}
+
+function resizePreview() {
+  if (!canvas) return;
+  const width = Math.min(previewStage.clientWidth, ART_WIDTH);
+  canvas.setDimensions({ width, height: width * ART_HEIGHT / ART_WIDTH }, { cssOnly: true });
+}
+
+function makeTextbox(text, options) {
+  const object = new Textbox(text, {
+    ...options,
+    fontFamily: FONT,
+    originX: 'left',
+    originY: 'top',
+    textAlign: 'center',
+    paintFirst: 'stroke',
+    strokeLineJoin: 'round',
+    editable: false,
+    lockRotation: true,
+    lockScalingY: true,
+    transparentCorners: false,
+    cornerColor: '#e6bd76',
+    cornerStrokeColor: '#071c3d',
+    borderColor: '#e6bd76',
+    cornerStyle: 'circle',
+    cornerSize: 13,
+  });
+  object.setControlsVisibility({ tl: false, tr: false, bl: false, br: false, mt: false, mb: false, mtr: false });
+  return object;
+}
+
+async function initCanvas() {
+  try {
+    canvas = new Canvas('card-canvas', {
+      width: ART_WIDTH,
+      height: ART_HEIGHT,
+      selection: false,
+      preserveObjectStacking: true,
+    });
+    const background = await FabricImage.fromURL(templateUrl);
+    background.set({ left: 0, top: 0, originX: 'left', originY: 'top', scaleX: ART_WIDTH / background.width, scaleY: ART_HEIGHT / background.height, selectable: false, evented: false });
+    canvas.backgroundImage = background;
+    textObjects = {
+      match: makeTextbox(matchupText(), { left: 210, top: 101, width: 620, fontSize: 58 }),
+      date: makeTextbox(dateText(), { left: 10, top: 214, width: 400, fontSize: 36 }),
+    };
+    canvas.add(textObjects.match, textObjects.date);
+    ready = true;
+    applyStyle('match');
+    applyStyle('date');
+    showStyleControls('match');
+    canvas.on('selection:created', ({ selected }) => {
+      const key = selected?.[0] === textObjects.match ? 'match' : selected?.[0] === textObjects.date ? 'date' : null;
+      if (key) showStyleControls(key);
+    });
+    canvas.on('selection:updated', ({ selected }) => {
+      const key = selected?.[0] === textObjects.match ? 'match' : selected?.[0] === textObjects.date ? 'date' : null;
+      if (key) showStyleControls(key);
+    });
+    canvas.on('object:moving', ({ target }) => constrainObject(target));
+    canvas.on('object:modified', ({ target }) => {
+      constrainObject(target);
+      const key = target === textObjects.match ? 'match' : target === textObjects.date ? 'date' : null;
+      if (key) {
+        styles[key].width = Math.round(target.width * OUTPUT_SCALE);
+        if (key === activeStyle) $('box-width').value = styles[key].width;
+      }
+    });
+    new ResizeObserver(resizePreview).observe(previewStage);
+    resizePreview();
+    downloadButton.disabled = false;
+    setStatus('底圖已載入，拖曳文字可調整位置');
+  } catch (error) {
+    console.error(error);
+    setStatus('底圖載入失敗，請重新整理頁面', true);
+  }
+}
+
+opponentInput.addEventListener('input', updateContent);
+dateInput.addEventListener('input', updateContent);
+for (let hour = 0; hour < 24; hour++) hourInput.add(new Option(String(hour).padStart(2, '0'), String(hour).padStart(2, '0')));
+for (let minute = 0; minute < 60; minute += 5) minuteInput.add(new Option(String(minute).padStart(2, '0'), String(minute).padStart(2, '0')));
+hourInput.addEventListener('change', updateContent);
+minuteInput.addEventListener('change', updateContent);
+for (const input of document.querySelectorAll('input[name="batting"]')) input.addEventListener('change', updateContent);
+for (const tab of document.querySelectorAll('.style-tab')) tab.addEventListener('click', () => showStyleControls(tab.dataset.target));
+
+const styleInputs = {
+  'text-color': ['color', (value) => value],
+  bold: ['bold', (value) => value],
+  italic: ['italic', (value) => value],
+  outline: ['outline', (value) => value],
+  'outline-color': ['outlineColor', (value) => value],
+  'outline-width': ['outlineWidth', (value) => Math.max(1, Math.min(40, Number(value) || 1))],
+  'font-size': ['fontSize', (value) => Math.max(24, Math.min(180, Number(value) || 24))],
+  'box-width': ['width', (value) => Math.max(240, Math.min(1840, Number(value) || 240))],
+};
+for (const [id, [property, convert]] of Object.entries(styleInputs)) {
+  const input = $(id);
+  input.addEventListener('input', () => {
+    styles[activeStyle][property] = convert(input.type === 'checkbox' ? input.checked : input.value);
+    $('outline-color').disabled = !styles[activeStyle].outline;
+    $('outline-width').disabled = !styles[activeStyle].outline;
+    applyStyle(activeStyle);
+  });
+  if (input.type === 'number') input.addEventListener('change', () => { input.value = styles[activeStyle][property]; });
+}
+
+downloadButton.addEventListener('click', () => {
+  if (!opponentInput.value.trim()) { opponentInput.focus(); opponentInput.reportValidity(); setStatus('請先輸入對手隊名', true); return; }
+  for (const field of [dateInput, hourInput, minuteInput]) {
+    if (!field.checkValidity()) { field.focus(); field.reportValidity(); setStatus('請先選擇比賽日期與時間', true); return; }
+  }
+  if (!ready) return;
+  const selected = canvas.getActiveObject();
+  canvas.discardActiveObject();
+  canvas.renderAll();
+  try {
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL({ format: 'png', multiplier: OUTPUT_SCALE, enableRetinaScaling: false });
+    const safeOpponent = opponentInput.value.trim().replace(/[\\/:*?"<>|]/g, '').slice(0, 24);
+    link.download = `美樂鷹_vs_${safeOpponent}_${dateText().replace(/[ :]/g, '-')}.png`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setStatus('資訊卡已下載（1920 × 1080 PNG）');
+  } catch (error) {
+    console.error(error);
+    setStatus('圖片下載失敗，請重試', true);
+  } finally {
+    if (selected) canvas.setActiveObject(selected);
+    canvas.requestRenderAll();
+  }
+});
+
+initCanvas();

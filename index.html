@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071c3d" />
+    <meta name="description" content="美樂鷹比賽資訊卡製作器：輸入對手及時間，調整文字並下載 PNG 圖片。" />
+    <title>美樂鷹｜比賽資訊卡製作器</title>
+    <script>
+      if (location.protocol === 'file:' && !/\/dist\/index\.html$/i.test(location.pathname)) {
+        location.replace(new URL('./dist/index.html', location.href));
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="site-header">
+        <img class="brand-logo" src="./Assets/logo.png" alt="美樂鷹隊徽" />
+        <div>
+          <p class="eyebrow">MILUEAGLES BASEBALL</p>
+          <h1>比賽資訊卡製作器</h1>
+        </div>
+        <span class="header-badge">1920 × 1080 PNG</span>
+      </header>
+
+      <main class="workspace">
+        <aside class="editor-panel" aria-label="資訊卡設定">
+          <div class="panel-intro">
+            <p class="section-kicker">CARD BUILDER</p>
+            <h2>設定比賽資訊</h2>
+            <p>填入賽事內容，再到預覽圖拖曳文字、拉動左右控制點調整文字框寬度。</p>
+          </div>
+
+          <section class="form-section" aria-labelledby="match-heading">
+            <div class="section-heading"><span class="step">01</span><h3 id="match-heading">對戰資訊</h3></div>
+            <label class="field-label" for="opponent">對手隊名</label>
+            <input id="opponent" class="text-input" type="text" maxlength="24" placeholder="輸入對手隊名" autocomplete="off" required />
+            <span class="field-label attack-label">美樂鷹攻守順序</span>
+            <div class="segmented" role="radiogroup" aria-label="美樂鷹攻守順序">
+              <label><input type="radio" name="batting" value="first" checked /><span>先攻</span></label>
+              <label><input type="radio" name="batting" value="second" /><span>後攻</span></label>
+            </div>
+            <div class="match-line" aria-live="polite"><span>對戰組合</span><strong id="match-summary">美樂鷹 vs 對手隊名</strong></div>
+          </section>
+
+          <section class="form-section" aria-labelledby="time-heading">
+            <div class="section-heading"><span class="step">02</span><h3 id="time-heading">比賽時間</h3></div>
+            <label class="field-label" for="game-date">比賽日期</label>
+            <input id="game-date" class="text-input" type="date" required />
+            <div class="time-fields">
+              <div>
+                <label class="field-label" for="game-hour">時（24 小時制）</label>
+                <select id="game-hour" class="text-input time-select" required>
+                  <option value="">選擇時</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="game-minute">分（每 5 分鐘）</label>
+                <select id="game-minute" class="text-input time-select" required>
+                  <option value="">選擇分</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-hint">卡片顯示格式：YYYY-MM-DD HH:MM（00:00–23:55）</p>
+          </section>
+
+          <section class="form-section styles-section" aria-labelledby="style-heading">
+            <div class="section-heading"><span class="step">03</span><h3 id="style-heading">文字樣式</h3></div>
+            <div class="style-tabs" role="tablist" aria-label="選擇要編輯的文字">
+              <button class="style-tab active" id="tab-match" type="button" role="tab" aria-selected="true" aria-controls="style-controls" data-target="match">對戰組合</button>
+              <button class="style-tab" id="tab-date" type="button" role="tab" aria-selected="false" aria-controls="style-controls" data-target="date">比賽日期時間</button>
+            </div>
+            <div id="style-controls" class="style-controls" role="tabpanel" aria-labelledby="tab-match">
+              <div class="control-row">
+                <label for="text-color">文字顏色</label>
+                <input id="text-color" class="color-input" type="color" value="#d5cd7c" />
+              </div>
+              <div class="toggle-row">
+                <label class="check-control"><input id="bold" type="checkbox" checked /><span>粗體</span></label>
+                <label class="check-control"><input id="italic" type="checkbox" /><span>斜體</span></label>
+              </div>
+              <div class="control-row outline-row">
+                <label class="check-control" for="outline"><input id="outline" type="checkbox" checked /><span>文字外框</span></label>
+                <input id="outline-color" class="color-input" type="color" value="#ffffff" aria-label="外框顏色" />
+              </div>
+              <div class="control-row size-row">
+                <label for="outline-width">外框寬度</label>
+                <div class="number-with-unit"><input id="outline-width" type="number" min="1" max="40" step="1" value="15" /><span>px</span></div>
+              </div>
+              <div class="control-row size-row">
+                <label for="font-size">文字大小</label>
+                <div class="number-with-unit"><input id="font-size" type="number" min="24" max="180" step="1" value="116" /><span>px</span></div>
+              </div>
+              <div class="control-row size-row">
+                <label for="box-width">文字框寬度</label>
+                <div class="number-with-unit"><input id="box-width" type="number" min="240" max="1840" step="10" value="1240" /><span>px</span></div>
+              </div>
+              <p class="field-hint">數值依下載圖片的 1920 × 1080 尺寸計算。</p>
+            </div>
+          </section>
+        </aside>
+
+        <section class="preview-panel" aria-labelledby="preview-heading">
+          <div class="preview-heading">
+            <div><p class="section-kicker">LIVE PREVIEW</p><h2 id="preview-heading">卡片預覽</h2></div>
+            <span class="preview-tip">點選文字即可拖曳與調整寬度</span>
+          </div>
+          <div class="preview-stage"><canvas id="card-canvas" width="960" height="540" aria-label="比賽資訊卡預覽"></canvas></div>
+          <div class="preview-footer">
+            <span class="canvas-status"><span class="status-dot"></span><span id="status-message">正在載入底圖…</span></span>
+            <button id="download" class="download-button" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              下載 PNG 資訊卡
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
