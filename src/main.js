@@ -1,6 +1,15 @@
 import { Canvas, FabricImage, Textbox } from 'fabric';
-import templateUrl from '../Assets/template.jpg';
 import './style.css';
+
+const backgroundFiles = import.meta.glob('../Assets/backgrounds/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  query: '?inline',
+  import: 'default',
+});
+const backgrounds = Object.entries(backgroundFiles)
+  .map(([path, url]) => ({ name: path.split('/').pop(), url }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+const initialBackground = backgrounds.find(({ name }) => name === 'template.jpg') ?? backgrounds[0];
 
 const ART_WIDTH = 960;
 const ART_HEIGHT = 540;
@@ -13,6 +22,7 @@ const opponentInput = $('opponent');
 const dateInput = $('game-date');
 const hourInput = $('game-hour');
 const minuteInput = $('game-minute');
+const backgroundSelect = $('background');
 const statusMessage = $('status-message');
 const downloadButton = $('download');
 const previewStage = document.querySelector('.preview-stage');
@@ -26,6 +36,13 @@ let activeStyle = 'match';
 let canvas;
 let textObjects;
 let ready = false;
+let currentBackground = initialBackground?.name;
+let backgroundRequest = 0;
+
+for (const { name } of backgrounds) backgroundSelect.add(new Option(name, name));
+if (currentBackground) backgroundSelect.value = currentBackground;
+else backgroundSelect.add(new Option('資料夾內沒有圖片', ''));
+backgroundSelect.disabled = backgrounds.length === 0;
 
 function matchupText() {
   const opponent = opponentInput.value.trim() || '對手隊名';
@@ -139,17 +156,54 @@ function makeTextbox(text, options) {
   return object;
 }
 
+async function loadBackground(background) {
+  const image = await FabricImage.fromURL(background.url);
+  image.set({
+    left: 0,
+    top: 0,
+    originX: 'left',
+    originY: 'top',
+    scaleX: ART_WIDTH / image.width,
+    scaleY: ART_HEIGHT / image.height,
+    selectable: false,
+    evented: false,
+  });
+  return image;
+}
+
+backgroundSelect.addEventListener('change', async () => {
+  const background = backgrounds.find(({ name }) => name === backgroundSelect.value);
+  if (!background || !ready) return;
+  const request = ++backgroundRequest;
+  downloadButton.disabled = true;
+  setStatus('正在更換底圖…');
+  try {
+    const image = await loadBackground(background);
+    if (request !== backgroundRequest) return;
+    canvas.backgroundImage = image;
+    currentBackground = background.name;
+    canvas.requestRenderAll();
+    setStatus(`已切換底圖：${background.name}`);
+  } catch (error) {
+    if (request !== backgroundRequest) return;
+    console.error(error);
+    backgroundSelect.value = currentBackground;
+    setStatus('底圖載入失敗，請選擇其他圖片', true);
+  } finally {
+    if (request === backgroundRequest) downloadButton.disabled = false;
+  }
+});
+
 async function initCanvas() {
   try {
+    if (!initialBackground) throw new Error('Assets/backgrounds 資料夾內沒有圖片');
     canvas = new Canvas('card-canvas', {
       width: ART_WIDTH,
       height: ART_HEIGHT,
       selection: false,
       preserveObjectStacking: true,
     });
-    const background = await FabricImage.fromURL(templateUrl);
-    background.set({ left: 0, top: 0, originX: 'left', originY: 'top', scaleX: ART_WIDTH / background.width, scaleY: ART_HEIGHT / background.height, selectable: false, evented: false });
-    canvas.backgroundImage = background;
+    canvas.backgroundImage = await loadBackground(initialBackground);
     textObjects = {
       match: makeTextbox(matchupText(), { left: 210, top: 101, width: 620, fontSize: 58 }),
       date: makeTextbox(dateText(), { left: 10, top: 214, width: 400, fontSize: 36 }),
