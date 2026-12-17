@@ -14,6 +14,7 @@ const initialBackground = backgrounds.find(({ name }) => name === 'template.jpg'
 const ART_WIDTH = 960;
 const ART_HEIGHT = 540;
 const OUTPUT_SCALE = 2;
+const UPLOADED_BACKGROUND = '__uploaded_background__';
 const TEAM = '美樂鷹';
 const FONT = 'Microsoft JhengHei';
 
@@ -26,14 +27,17 @@ const minuteInput = $('game-minute');
 const showDateInput = $('show-date');
 const showTimeInput = $('show-time');
 const backgroundSelect = $('background');
+const backgroundUpload = $('background-upload');
+const fontSelect = $('font-family');
+const fontUpload = $('font-upload');
 const statusMessage = $('status-message');
 const downloadButton = $('download');
 const previewStage = document.querySelector('.preview-stage');
 
 const styles = {
-  match: { color: '#d5cd7c', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 15, fontSize: 116, width: 1240 },
-  date: { color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
-  time: { color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
+  match: { fontFamily: FONT, color: '#d5cd7c', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 15, fontSize: 116, width: 1240 },
+  date: { fontFamily: FONT, color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
+  time: { fontFamily: FONT, color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
 };
 
 let activeStyle = 'match';
@@ -42,6 +46,8 @@ let textObjects;
 let ready = false;
 let currentBackground = initialBackground?.name;
 let backgroundRequest = 0;
+let uploadedBackground;
+let uploadedFontCount = 0;
 
 for (const { name } of backgrounds) backgroundSelect.add(new Option(name, name));
 if (currentBackground) backgroundSelect.value = currentBackground;
@@ -78,6 +84,7 @@ function applyStyle(key) {
   const style = styles[key];
   const object = textObjects[key];
   object.set({
+    fontFamily: style.fontFamily,
     fill: style.color,
     fontWeight: style.bold ? 'bold' : 'normal',
     fontStyle: style.italic ? 'italic' : 'normal',
@@ -122,6 +129,7 @@ function showStyleControls(key) {
     tab.tabIndex = selected ? 0 : -1;
   }
   $('style-controls').setAttribute('aria-labelledby', `tab-${key}`);
+  fontSelect.value = style.fontFamily;
   $('text-color').value = style.color;
   $('bold').checked = style.bold;
   $('italic').checked = style.italic;
@@ -180,6 +188,7 @@ function makeTextbox(text, options) {
 
 async function loadBackground(background) {
   const image = await FabricImage.fromURL(background.url);
+  if (!image.width || !image.height) throw new Error('圖片尺寸無效');
   image.set({
     left: 0,
     top: 0,
@@ -193,27 +202,57 @@ async function loadBackground(background) {
   return image;
 }
 
-backgroundSelect.addEventListener('change', async () => {
-  const background = backgrounds.find(({ name }) => name === backgroundSelect.value);
-  if (!background || !ready) return;
+async function switchBackground(background) {
+  if (!background || !ready) return false;
   const request = ++backgroundRequest;
   downloadButton.disabled = true;
   setStatus('正在更換底圖…');
   try {
     const image = await loadBackground(background);
-    if (request !== backgroundRequest) return;
+    if (request !== backgroundRequest) return false;
     canvas.backgroundImage = image;
-    currentBackground = background.name;
+    currentBackground = background.value ?? background.name;
     canvas.requestRenderAll();
     setStatus(`已切換底圖：${background.name}`);
+    return true;
   } catch (error) {
-    if (request !== backgroundRequest) return;
+    if (request !== backgroundRequest) return false;
     console.error(error);
     backgroundSelect.value = currentBackground;
     setStatus('底圖載入失敗，請選擇其他圖片', true);
+    return false;
   } finally {
     if (request === backgroundRequest) downloadButton.disabled = false;
   }
+}
+
+backgroundSelect.addEventListener('change', () => {
+  const background = backgroundSelect.value === UPLOADED_BACKGROUND
+    ? uploadedBackground
+    : backgrounds.find(({ name }) => name === backgroundSelect.value);
+  switchBackground(background);
+});
+
+backgroundUpload.addEventListener('change', async () => {
+  const file = backgroundUpload.files?.[0];
+  if (!file) return;
+  backgroundUpload.value = '';
+  if (!/\.(?:jpe?g|png|webp)$/i.test(file.name) || (file.type && !/^image\/(?:jpeg|png|webp)$/.test(file.type))) {
+    setStatus('請選擇 JPG、PNG 或 WebP 圖片', true);
+    return;
+  }
+  const candidate = { name: file.name, url: URL.createObjectURL(file), value: UPLOADED_BACKGROUND };
+  const accepted = await switchBackground(candidate);
+  if (!accepted) {
+    URL.revokeObjectURL(candidate.url);
+    return;
+  }
+  if (uploadedBackground) URL.revokeObjectURL(uploadedBackground.url);
+  uploadedBackground = candidate;
+  const option = backgroundSelect.querySelector(`option[value="${UPLOADED_BACKGROUND}"]`);
+  if (option) option.textContent = `自行上傳：${file.name}`;
+  else backgroundSelect.add(new Option(`自行上傳：${file.name}`, UPLOADED_BACKGROUND));
+  backgroundSelect.value = UPLOADED_BACKGROUND;
 });
 
 async function initCanvas() {
@@ -259,6 +298,7 @@ async function initCanvas() {
     new ResizeObserver(resizePreview).observe(previewStage);
     resizePreview();
     downloadButton.disabled = false;
+    backgroundUpload.disabled = false;
     setStatus('底圖已載入，拖曳文字可調整位置');
   } catch (error) {
     console.error(error);
@@ -282,6 +322,40 @@ function updateTeamVisibility() {
 showTeamInput.addEventListener('change', updateTeamVisibility);
 updateTeamVisibility();
 for (const tab of document.querySelectorAll('.style-tab')) tab.addEventListener('click', () => showStyleControls(tab.dataset.target));
+
+fontSelect.addEventListener('change', () => {
+  styles[activeStyle].fontFamily = fontSelect.value;
+  applyStyle(activeStyle);
+});
+
+fontUpload.addEventListener('change', async () => {
+  const file = fontUpload.files?.[0];
+  if (!file) return;
+  fontUpload.value = '';
+  if (!/\.(?:ttf|otf|woff2?)$/i.test(file.name)) {
+    setStatus('請選擇 TTF、OTF、WOFF 或 WOFF2 字型檔', true);
+    return;
+  }
+  const targetStyle = activeStyle;
+  const family = `CardUploadedFont${++uploadedFontCount}`;
+  const url = URL.createObjectURL(file);
+  setStatus(`正在載入字體：${file.name}`);
+  try {
+    const face = new FontFace(family, `url("${url}")`);
+    await face.load();
+    document.fonts.add(face);
+    fontSelect.add(new Option(`自訂：${file.name}`, family));
+    styles[targetStyle].fontFamily = family;
+    applyStyle(targetStyle);
+    if (activeStyle === targetStyle) fontSelect.value = family;
+    setStatus(`已載入字體：${file.name}`);
+  } catch (error) {
+    console.error(error);
+    setStatus('字體載入失敗，請選擇其他字型檔', true);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
 
 const styleInputs = {
   'text-color': ['color', (value) => value],

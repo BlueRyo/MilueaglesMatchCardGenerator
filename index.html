@@ -29,7 +29,10 @@
             <h3 id="background-heading">底圖</h3>
             <label class="field-label" for="background">選擇底圖</label>
             <select id="background" class="text-input time-select" aria-describedby="background-hint"></select>
-            <p id="background-hint" class="field-hint">選項來自 Assets/backgrounds 資料夾。新增圖片後請重新建置。</p>
+            <p id="background-hint" class="field-hint">內建選項來自 Assets/backgrounds 資料夾。</p>
+            <label class="field-label upload-label" for="background-upload">自行上傳底圖</label>
+            <input id="background-upload" class="upload-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="upload-hint" disabled />
+            <p id="upload-hint" class="field-hint">支援 JPG、PNG、WebP；上傳後立即套用，也可切回內建底圖。</p>
           </section>
 
           <div class="panel-intro">
@@ -85,6 +88,19 @@
               <button class="style-tab" id="tab-time" type="button" role="tab" aria-selected="false" aria-controls="style-controls" data-target="time">比賽時間</button>
             </div>
             <div id="style-controls" class="style-controls" role="tabpanel" aria-labelledby="tab-match">
+              <div class="control-row">
+                <label for="font-family">字體</label>
+                <select id="font-family" class="text-input time-select font-select">
+                  <option value="Microsoft JhengHei">微軟正黑體</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="sans-serif">系統無襯線字體</option>
+                  <option value="serif">系統襯線字體</option>
+                </select>
+              </div>
+              <label class="field-label font-upload-label" for="font-upload">上傳自訂字體</label>
+              <input id="font-upload" class="upload-input" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" aria-describedby="font-upload-hint" />
+              <p id="font-upload-hint" class="field-hint">支援 TTF、OTF、WOFF、WOFF2；套用到目前選取的文字。</p>
               <div class="control-row">
                 <label for="text-color">文字顏色</label>
                 <input id="text-color" class="color-input" type="color" value="#d5cd7c" />
