@@ -25,6 +25,13 @@
 
       <main class="workspace">
         <aside class="editor-panel" aria-label="資訊卡設定">
+          <section class="background-picker" aria-labelledby="background-heading">
+            <h3 id="background-heading">底圖</h3>
+            <label class="field-label" for="background">選擇底圖</label>
+            <select id="background" class="text-input time-select" aria-describedby="background-hint"></select>
+            <p id="background-hint" class="field-hint">選項來自 Assets/backgrounds 資料夾。新增圖片後請重新建置。</p>
+          </section>
+
           <div class="panel-intro">
             <p class="section-kicker">CARD BUILDER</p>
             <h2>設定比賽資訊</h2>
@@ -64,15 +71,8 @@
             <p class="field-hint">卡片顯示格式：YYYY-MM-DD HH:MM（00:00–23:55）</p>
           </section>
 
-          <section class="form-section" aria-labelledby="background-heading">
-            <div class="section-heading"><span class="step">03</span><h3 id="background-heading">底圖</h3></div>
-            <label class="field-label" for="background">選擇底圖</label>
-            <select id="background" class="text-input time-select" aria-describedby="background-hint"></select>
-            <p id="background-hint" class="field-hint">選項來自 Assets/backgrounds 資料夾。新增圖片後請重新建置。</p>
-          </section>
-
           <section class="form-section styles-section" aria-labelledby="style-heading">
-            <div class="section-heading"><span class="step">04</span><h3 id="style-heading">文字樣式</h3></div>
+            <div class="section-heading"><span class="step">03</span><h3 id="style-heading">文字樣式</h3></div>
             <div class="style-tabs" role="tablist" aria-label="選擇要編輯的文字">
               <button class="style-tab active" id="tab-match" type="button" role="tab" aria-selected="true" aria-controls="style-controls" data-target="match">對戰組合</button>
               <button class="style-tab" id="tab-date" type="button" role="tab" aria-selected="false" aria-controls="style-controls" data-target="date">比賽日期時間</button>

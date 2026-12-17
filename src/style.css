@@ -30,6 +30,8 @@ button { cursor: pointer; }
 .workspace { max-width: 1770px; margin: 0 auto; padding: 34px clamp(20px, 3vw, 56px) 56px; display: grid; grid-template-columns: minmax(320px, 382px) minmax(0, 1fr); gap: 26px; align-items: start; }
 .editor-panel, .preview-panel { min-width: 0; background: #fff; border: 1px solid #e0e7ef; border-radius: 19px; box-shadow: 0 16px 45px rgba(9, 29, 58, .07); }
 .editor-panel { padding: 27px 27px 30px; }
+.background-picker { border-bottom: 1px solid #e9edf3; padding-bottom: 22px; margin-bottom: 23px; }
+.background-picker h3 { margin: 0 0 15px; font-size: 18px; }
 .panel-intro h2, .preview-heading h2 { margin: 5px 0 0; font-size: 24px; line-height: 1.3; }
 .panel-intro p:last-child { margin: 10px 0 0; color: #627187; font-size: 14px; line-height: 1.65; }
 .section-kicker { color: #b41331; }
