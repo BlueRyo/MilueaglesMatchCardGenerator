@@ -22,6 +22,8 @@ const opponentInput = $('opponent');
 const dateInput = $('game-date');
 const hourInput = $('game-hour');
 const minuteInput = $('game-minute');
+const showDateInput = $('show-date');
+const showTimeInput = $('show-time');
 const backgroundSelect = $('background');
 const statusMessage = $('status-message');
 const downloadButton = $('download');
@@ -30,6 +32,7 @@ const previewStage = document.querySelector('.preview-stage');
 const styles = {
   match: { color: '#d5cd7c', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 15, fontSize: 116, width: 1240 },
   date: { color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
+  time: { color: '#4262ae', bold: true, italic: false, outline: true, outlineColor: '#ffffff', outlineWidth: 10, fontSize: 72, width: 800 },
 };
 
 let activeStyle = 'match';
@@ -52,11 +55,15 @@ function matchupText() {
 
 function dateText() {
   const date = dateInput.value;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : 'YYYY-MM-DD';
+}
+
+function timeText() {
   const hour = hourInput.value;
   const minute = minuteInput.value;
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && /^(?:[01]\d|2[0-3])$/.test(hour) && /^(?:[0-5][05])$/.test(minute)
-    ? `${date} ${hour}:${minute}`
-    : 'YYYY-MM-DD HH:MM';
+  return /^(?:[01]\d|2[0-3])$/.test(hour) && /^(?:[0-5][05])$/.test(minute)
+    ? `${hour}:${minute}`
+    : 'HH:MM';
 }
 
 function setStatus(message, error = false) {
@@ -86,8 +93,20 @@ function updateContent() {
   if (!ready) return;
   textObjects.match.set('text', matchupText());
   textObjects.date.set('text', dateText());
+  textObjects.time.set('text', timeText());
   constrainObject(textObjects.match);
   constrainObject(textObjects.date);
+  constrainObject(textObjects.time);
+  canvas.requestRenderAll();
+}
+
+function updateVisibility(key, visible) {
+  const fields = key === 'date' ? [dateInput] : [hourInput, minuteInput];
+  for (const field of fields) field.required = visible;
+  if (!ready) return;
+  const object = textObjects[key];
+  if (!visible && canvas.getActiveObject() === object) canvas.discardActiveObject();
+  object.set({ visible, evented: visible });
   canvas.requestRenderAll();
 }
 
@@ -112,7 +131,8 @@ function showStyleControls(key) {
   $('font-size').value = style.fontSize;
   $('box-width').value = style.width;
   if (ready) {
-    canvas.setActiveObject(textObjects[key]);
+    if (textObjects[key].visible) canvas.setActiveObject(textObjects[key]);
+    else canvas.discardActiveObject();
     canvas.requestRenderAll();
   }
 }
@@ -207,24 +227,28 @@ async function initCanvas() {
     textObjects = {
       match: makeTextbox(matchupText(), { left: 210, top: 101, width: 620, fontSize: 58 }),
       date: makeTextbox(dateText(), { left: 10, top: 214, width: 400, fontSize: 36 }),
+      time: makeTextbox(timeText(), { left: 10, top: 264, width: 400, fontSize: 36 }),
     };
-    canvas.add(textObjects.match, textObjects.date);
+    canvas.add(textObjects.match, textObjects.date, textObjects.time);
     ready = true;
     applyStyle('match');
     applyStyle('date');
+    applyStyle('time');
+    updateVisibility('date', showDateInput.checked);
+    updateVisibility('time', showTimeInput.checked);
     showStyleControls('match');
     canvas.on('selection:created', ({ selected }) => {
-      const key = selected?.[0] === textObjects.match ? 'match' : selected?.[0] === textObjects.date ? 'date' : null;
+      const key = Object.keys(textObjects).find((name) => selected?.[0] === textObjects[name]);
       if (key) showStyleControls(key);
     });
     canvas.on('selection:updated', ({ selected }) => {
-      const key = selected?.[0] === textObjects.match ? 'match' : selected?.[0] === textObjects.date ? 'date' : null;
+      const key = Object.keys(textObjects).find((name) => selected?.[0] === textObjects[name]);
       if (key) showStyleControls(key);
     });
     canvas.on('object:moving', ({ target }) => constrainObject(target));
     canvas.on('object:modified', ({ target }) => {
       constrainObject(target);
-      const key = target === textObjects.match ? 'match' : target === textObjects.date ? 'date' : null;
+      const key = Object.keys(textObjects).find((name) => target === textObjects[name]);
       if (key) {
         styles[key].width = Math.round(target.width * OUTPUT_SCALE);
         if (key === activeStyle) $('box-width').value = styles[key].width;
@@ -246,6 +270,8 @@ for (let hour = 0; hour < 24; hour++) hourInput.add(new Option(String(hour).padS
 for (let minute = 0; minute < 60; minute += 5) minuteInput.add(new Option(String(minute).padStart(2, '0'), String(minute).padStart(2, '0')));
 hourInput.addEventListener('change', updateContent);
 minuteInput.addEventListener('change', updateContent);
+showDateInput.addEventListener('change', () => updateVisibility('date', showDateInput.checked));
+showTimeInput.addEventListener('change', () => updateVisibility('time', showTimeInput.checked));
 for (const input of document.querySelectorAll('input[name="batting"]')) input.addEventListener('change', updateContent);
 for (const tab of document.querySelectorAll('.style-tab')) tab.addEventListener('click', () => showStyleControls(tab.dataset.target));
 
@@ -272,8 +298,14 @@ for (const [id, [property, convert]] of Object.entries(styleInputs)) {
 
 downloadButton.addEventListener('click', () => {
   if (!opponentInput.value.trim()) { opponentInput.focus(); opponentInput.reportValidity(); setStatus('請先輸入對手隊名', true); return; }
-  for (const field of [dateInput, hourInput, minuteInput]) {
-    if (!field.checkValidity()) { field.focus(); field.reportValidity(); setStatus('請先選擇比賽日期與時間', true); return; }
+  for (const [visible, fields, message] of [
+    [showDateInput.checked, [dateInput], '請先選擇比賽日期'],
+    [showTimeInput.checked, [hourInput, minuteInput], '請先選擇比賽時間'],
+  ]) {
+    if (!visible) continue;
+    for (const field of fields) {
+      if (!field.checkValidity()) { field.focus(); field.reportValidity(); setStatus(message, true); return; }
+    }
   }
   if (!ready) return;
   const selected = canvas.getActiveObject();
@@ -283,7 +315,10 @@ downloadButton.addEventListener('click', () => {
     const link = document.createElement('a');
     link.href = canvas.toDataURL({ format: 'png', multiplier: OUTPUT_SCALE, enableRetinaScaling: false });
     const safeOpponent = opponentInput.value.trim().replace(/[\\/:*?"<>|]/g, '').slice(0, 24);
-    link.download = `美樂鷹_vs_${safeOpponent}_${dateText().replace(/[ :]/g, '-')}.png`;
+    const datePart = showDateInput.checked && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) ? `_${dateInput.value}` : '';
+    const timePart = showTimeInput.checked && /^(?:[01]\d|2[0-3])$/.test(hourInput.value) && /^(?:[0-5][05])$/.test(minuteInput.value)
+      ? `_${hourInput.value}-${minuteInput.value}` : '';
+    link.download = `美樂鷹_vs_${safeOpponent}${datePart}${timePart}.png`;
     document.body.append(link);
     link.click();
     link.remove();

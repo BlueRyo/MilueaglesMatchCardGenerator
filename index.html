@@ -50,10 +50,15 @@
             <div class="match-line" aria-live="polite"><span>對戰組合</span><strong id="match-summary">美樂鷹 vs 對手隊名</strong></div>
           </section>
 
-          <section class="form-section" aria-labelledby="time-heading">
-            <div class="section-heading"><span class="step">02</span><h3 id="time-heading">比賽時間</h3></div>
+          <section class="form-section" aria-labelledby="date-heading">
+            <div class="section-heading"><span class="step">02</span><h3 id="date-heading">比賽日期</h3><label class="visibility-control"><input id="show-date" type="checkbox" checked /><span>顯示</span></label></div>
             <label class="field-label" for="game-date">比賽日期</label>
             <input id="game-date" class="text-input" type="date" required />
+            <p class="field-hint">卡片顯示格式：YYYY-MM-DD</p>
+          </section>
+
+          <section class="form-section" aria-labelledby="time-heading">
+            <div class="section-heading"><span class="step">03</span><h3 id="time-heading">比賽時間</h3><label class="visibility-control"><input id="show-time" type="checkbox" checked /><span>顯示</span></label></div>
             <div class="time-fields">
               <div>
                 <label class="field-label" for="game-hour">時（24 小時制）</label>
@@ -68,14 +73,15 @@
                 </select>
               </div>
             </div>
-            <p class="field-hint">卡片顯示格式：YYYY-MM-DD HH:MM（00:00–23:55）</p>
+            <p class="field-hint">卡片顯示格式：HH:MM（00:00–23:55）</p>
           </section>
 
           <section class="form-section styles-section" aria-labelledby="style-heading">
-            <div class="section-heading"><span class="step">03</span><h3 id="style-heading">文字樣式</h3></div>
+            <div class="section-heading"><span class="step">04</span><h3 id="style-heading">文字樣式</h3></div>
             <div class="style-tabs" role="tablist" aria-label="選擇要編輯的文字">
               <button class="style-tab active" id="tab-match" type="button" role="tab" aria-selected="true" aria-controls="style-controls" data-target="match">對戰組合</button>
-              <button class="style-tab" id="tab-date" type="button" role="tab" aria-selected="false" aria-controls="style-controls" data-target="date">比賽日期時間</button>
+              <button class="style-tab" id="tab-date" type="button" role="tab" aria-selected="false" aria-controls="style-controls" data-target="date">比賽日期</button>
+              <button class="style-tab" id="tab-time" type="button" role="tab" aria-selected="false" aria-controls="style-controls" data-target="time">比賽時間</button>
             </div>
             <div id="style-controls" class="style-controls" role="tabpanel" aria-labelledby="tab-match">
               <div class="control-row">
