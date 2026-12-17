@@ -19,6 +19,7 @@ const FONT = 'Microsoft JhengHei';
 
 const $ = (id) => document.getElementById(id);
 const opponentInput = $('opponent');
+const showTeamInput = $('show-team');
 const dateInput = $('game-date');
 const hourInput = $('game-hour');
 const minuteInput = $('game-minute');
@@ -49,6 +50,7 @@ backgroundSelect.disabled = backgrounds.length === 0;
 
 function matchupText() {
   const opponent = opponentInput.value.trim() || '對手隊名';
+  if (!showTeamInput.checked) return opponent;
   const first = document.querySelector('input[name="batting"]:checked').value === 'first';
   return first ? `${TEAM} vs ${opponent}` : `${opponent} vs ${TEAM}`;
 }
@@ -273,6 +275,12 @@ minuteInput.addEventListener('change', updateContent);
 showDateInput.addEventListener('change', () => updateVisibility('date', showDateInput.checked));
 showTimeInput.addEventListener('change', () => updateVisibility('time', showTimeInput.checked));
 for (const input of document.querySelectorAll('input[name="batting"]')) input.addEventListener('change', updateContent);
+function updateTeamVisibility() {
+  for (const input of document.querySelectorAll('input[name="batting"]')) input.disabled = !showTeamInput.checked;
+  updateContent();
+}
+showTeamInput.addEventListener('change', updateTeamVisibility);
+updateTeamVisibility();
 for (const tab of document.querySelectorAll('.style-tab')) tab.addEventListener('click', () => showStyleControls(tab.dataset.target));
 
 const styleInputs = {
@@ -318,7 +326,8 @@ downloadButton.addEventListener('click', () => {
     const datePart = showDateInput.checked && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) ? `_${dateInput.value}` : '';
     const timePart = showTimeInput.checked && /^(?:[01]\d|2[0-3])$/.test(hourInput.value) && /^(?:[0-5][05])$/.test(minuteInput.value)
       ? `_${hourInput.value}-${minuteInput.value}` : '';
-    link.download = `美樂鷹_vs_${safeOpponent}${datePart}${timePart}.png`;
+    const matchPart = showTeamInput.checked ? `美樂鷹_vs_${safeOpponent}` : safeOpponent;
+    link.download = `${matchPart}${datePart}${timePart}.png`;
     document.body.append(link);
     link.click();
     link.remove();
